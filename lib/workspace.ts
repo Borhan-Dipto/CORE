@@ -92,6 +92,22 @@ export async function getTransactions(businessId: string, range: DateRange, opts
   return ((data ?? []) as Txn[]).map((t) => ({ ...t, amount: num(t.amount) }));
 }
 
+export const CAPITAL_TXN_TYPES = ["investment", "withdrawal", "profit_share"];
+
+/** This period's flow per partner (0 at the start of a fresh month) — separate from the all-time balance, which never resets. */
+export function partnerPeriodFlow(rows: Txn[]) {
+  const m = new Map<string, { invested: number; withdrawn: number; profitCredited: number }>();
+  for (const r of rows) {
+    if (r.status !== "posted" || !r.partner_id) continue;
+    const e = m.get(r.partner_id) ?? { invested: 0, withdrawn: 0, profitCredited: 0 };
+    if (r.txn_type === "investment") e.invested += r.amount;
+    else if (r.txn_type === "withdrawal") e.withdrawn += r.amount;
+    else if (r.txn_type === "profit_share") e.profitCredited += r.amount;
+    m.set(r.partner_id, e);
+  }
+  return m;
+}
+
 export async function getPendingInvites(businessId: string) {
   const { supabase, isOwner } = await getContext();
   if (!isOwner) return [];

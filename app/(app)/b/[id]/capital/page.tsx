@@ -7,28 +7,12 @@ import { Card } from "@/components/ui/card";
 import { DocumentMenu } from "@/components/documents";
 import { Avatar } from "@/components/ui/avatar";
 import { loadBizPage } from "@/lib/bizpage";
-import { getTransactions, type Txn } from "@/lib/workspace";
+import { getTransactions, partnerPeriodFlow, CAPITAL_TXN_TYPES } from "@/lib/workspace";
 import { getBusiness } from "@/lib/session";
 import { currentYm } from "@/lib/range";
 import { fmtMoney, fmtNum } from "@/lib/i18n";
 
 export const metadata = { title: "Capital" };
-
-const CAP_TYPES = ["investment", "withdrawal", "profit_share"];
-
-/** This period's flow per partner (0 at the start of a fresh month) — separate from the all-time balance, which never resets. */
-function periodByPartner(rows: Txn[]) {
-  const m = new Map<string, { invested: number; withdrawn: number; profitCredited: number }>();
-  for (const r of rows) {
-    if (r.status !== "posted" || !r.partner_id) continue;
-    const e = m.get(r.partner_id) ?? { invested: 0, withdrawn: 0, profitCredited: 0 };
-    if (r.txn_type === "investment") e.invested += r.amount;
-    else if (r.txn_type === "withdrawal") e.withdrawn += r.amount;
-    else if (r.txn_type === "profit_share") e.profitCredited += r.amount;
-    m.set(r.partner_id, e);
-  }
-  return m;
-}
 
 export default async function CapitalPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { id } = await params;
@@ -42,11 +26,11 @@ export default async function CapitalPage({ params, searchParams }: { params: Pr
   const { t, lang, members, range } = p;
   const isMonthView = isDaily && range.key === "month_ym";
 
-  const rows = await getTransactions(id, range, { types: CAP_TYPES });
+  const rows = await getTransactions(id, range, { types: CAPITAL_TXN_TYPES });
   const sinceInception = { invested: 0, withdrawn: 0, capital: 0 };
   members.forEach((m) => { sinceInception.invested += m.invested; sinceInception.withdrawn += m.withdrawn; sinceInception.capital += m.capital; });
 
-  const period = periodByPartner(rows);
+  const period = partnerPeriodFlow(rows);
   const periodTotal = { invested: 0, withdrawn: 0, net: 0 };
   period.forEach((e) => { periodTotal.invested += e.invested; periodTotal.withdrawn += e.withdrawn; periodTotal.net += e.invested + e.profitCredited - e.withdrawn; });
 

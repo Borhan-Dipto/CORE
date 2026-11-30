@@ -10,10 +10,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { loadBizPage } from "@/lib/bizpage";
-import { getSummary, getTransactions, getPendingInvites } from "@/lib/workspace";
+import { getSummary, getTransactions, getPendingInvites, partnerPeriodFlow, CAPITAL_TXN_TYPES } from "@/lib/workspace";
 import { getPnl, getOrderSummary, getMonthlyStock, getDueBills } from "@/lib/sales";
 import { DailyEntryDialog, DueBillsCard, StockEntryForm } from "@/components/forms/daily";
-import { chartRange, pctChange, previousRange } from "@/lib/range";
+import { chartRange, pctChange, previousRange, ymBounds, currentYm } from "@/lib/range";
 import { getCampaignPerformance } from "@/lib/campaignPerf";
 import { Notice } from "@/components/shell/Page";
 import { fmtDate, fmtMoney, fmtNum } from "@/lib/i18n";
@@ -35,15 +35,19 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   ]);
   const prevR = previousRange(range);
   const isDaily = business.accounting_mode === "daily";
-  const [prevS, prevPl, campaigns, monthlyStock, dueBills] = await Promise.all([
+  const curYm = currentYm();
+  const curYmRange = ymBounds(curYm);
+  const [prevS, prevPl, campaigns, monthlyStock, dueBills, capitalRows] = await Promise.all([
     prevR ? getSummary(id, prevR.from, prevR.to) : Promise.resolve(null),
     prevR ? getPnl(id, prevR.from, prevR.to) : Promise.resolve(null),
     getCampaignPerformance(id, range.from, range.to, os),
     isDaily ? getMonthlyStock(id, 1) : Promise.resolve([]),
     isDaily && p.writable ? getDueBills(id) : Promise.resolve([]),
+    isDaily ? getTransactions(id, { key: "month_ym", ...curYmRange }, { types: CAPITAL_TXN_TYPES }) : Promise.resolve([]),
   ]);
-  const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date()).slice(0, 7) + "-01";
+  const thisMonth = curYm + "-01";
   const curStock = monthlyStock.find((m) => m.period_month === thisMonth);
+  const monthCapital = partnerPeriodFlow(capitalRows);
   const vs = (cur: number, prev: number | undefined, invert = false) => prev === undefined ? undefined : { pct: pctChange(cur, prev), label: t.vsPrevious, invert, lang };
   const weak = campaigns.filter((c) => c.spend >= 300 && (c.roas ?? 0) < 1 && c.campaign.trim());
   const daily = (chart ?? s).daily;
@@ -56,6 +60,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   ];
   const showSetup = p.writable && steps.some((x) => !x.done);
   const capitalTotal = members.reduce((a, m) => a + m.capital, 0);
+  const monthCapitalTotal = members.reduce((a, m) => { const e = monthCapital.get(m.user_id); return a + (e ? e.invested + e.profitCredited - e.withdrawn : 0); }, 0);
 
   const orderDaily = (chartOs ?? os).daily;
   const netPct = prevPl ? pctChange(pl.net_profit, prevPl.net_profit) : null;
@@ -141,24 +146,32 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
         </div>
         <Card>
           <CardHeader className="flex-row items-center justify-between">
-            <div><CardTitle>{t.partnerCapital}</CardTitle><CardDescription className="tabular">{t.total}: {fmtMoney(capitalTotal, lang)}</CardDescription></div>
+            <div><CardTitle>{t.partnerCapital}</CardTitle>
+              <CardDescription className="tabular">{isDaily ? t.thisMonth : t.total}: {fmtMoney(isDaily ? monthCapitalTotal : capitalTotal, lang, isDaily ? { sign: true } : {})}</CardDescription>
+            </div>
             <Button asChild variant="ghost" size="icon-sm" aria-label={t.capital}><Link href={`/b/${id}/capital`}><ArrowRight /></Link></Button>
           </CardHeader>
           <CardContent className="grid gap-4">
-            {members.map((m) => (
-              <div key={m.id} className="flex items-center gap-3">
-                <Avatar name={m.name} seed={m.email} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{m.name}</p>
-                  <p className="text-xs text-muted-foreground">{t.profitShare}: {m.percentage === null ? t.noSplit : `${fmtNum(m.percentage, lang)}%`}</p>
+            {members.map((m) => {
+              const mc = monthCapital.get(m.user_id);
+              const monthNet = mc ? mc.invested + mc.profitCredited - mc.withdrawn : 0;
+              return (
+                <div key={m.id} className="flex items-center gap-3">
+                  <Avatar name={m.name} seed={m.email} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{m.name}</p>
+                    <p className="text-xs text-muted-foreground">{t.profitShare}: {m.percentage === null ? t.noSplit : `${fmtNum(m.percentage, lang)}%`}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className={cn("tabular text-sm font-semibold", isDaily && monthNet < 0 && "text-destructive")}>{fmtMoney(isDaily ? monthNet : m.capital, lang, isDaily ? { sign: true } : {})}</p>
+                    {isDaily
+                      ? <p className="tabular text-xs text-muted-foreground">{t.capitalSinceInception}: {fmtMoney(m.capital, lang)}</p>
+                      : pl.allocations.find((a) => a.user_id === m.user_id) && <p className={`tabular text-xs ${(pl.allocations.find((a) => a.user_id === m.user_id)?.amount ?? 0) < 0 ? "text-destructive" : "text-success"}`}>
+                        {t.netProfit}: {fmtMoney(pl.allocations.find((a) => a.user_id === m.user_id)!.amount, lang, { sign: true })}</p>}
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="tabular text-sm font-semibold">{fmtMoney(m.capital, lang)}</p>
-                  {pl.allocations.find((a) => a.user_id === m.user_id) && <p className={`tabular text-xs ${(pl.allocations.find((a) => a.user_id === m.user_id)?.amount ?? 0) < 0 ? "text-destructive" : "text-success"}`}>
-                    {t.netProfit}: {fmtMoney(pl.allocations.find((a) => a.user_id === m.user_id)!.amount, lang, { sign: true })}</p>}
-                </div>
-              </div>
-            ))}
+              );
+            })}
             {members.length <= 1 && p.writable && (
               <Button asChild variant="outline" size="sm"><Link href={`/b/${id}/partners`}><Users /> {t.setupInvite}</Link></Button>
             )}
