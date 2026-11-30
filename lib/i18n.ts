@@ -218,6 +218,10 @@ const en = {
   markPaid: "Mark paid", billLabel: "Label", billAmount: "Amount", billDays: "Days of month (e.g. 1,15)", addBill: "Add recurring bill",
   enableDailyMode: "Switch to daily-entry accounting", enableDailyModeDesc: "For a business where per-item cost/price can't be tracked — switches to one daily total entry and stock-based profit, instead of per-order tracking. This cannot be undone from here.",
   overdue: "Overdue",
+  // monthly history view
+  monthlyHistory: "Monthly history", monthlyHistoryDesc: "Each month's figures on their own — step back to see any earlier month.",
+  nextMonth: "Next month", monthRunning: "Running", monthClosed: "Closed",
+  monthlyHistoryNote: "Figures are grouped by month for viewing only — partner capital keeps running continuously and is never reset.",
 };
 
 const bn: typeof en = {
@@ -424,6 +428,10 @@ const bn: typeof en = {
   markPaid: "পরিশোধ হয়েছে", billLabel: "নাম", billAmount: "পরিমাণ", billDays: "মাসের কত তারিখে (যেমন 1,15)", addBill: "নিয়মিত বিল যোগ করুন",
   enableDailyMode: "দৈনিক-এন্ট্রি অ্যাকাউন্টিং চালু করুন", enableDailyModeDesc: "যে ব্যবসায় প্রতিটা পণ্যের আলাদা কেনা দাম ট্র্যাক করা সম্ভব না — অর্ডার-ভিত্তিক হিসাবের বদলে একটা দৈনিক টোটাল এন্ট্রি আর স্টক-ভিত্তিক লাভের হিসাব চালু হবে। এটা এখান থেকে ফিরিয়ে নেওয়া যাবে না।",
   overdue: "বকেয়া",
+  // monthly history view
+  monthlyHistory: "মাসিক ইতিহাস", monthlyHistoryDesc: "প্রতি মাসের হিসাব আলাদা করে দেখুন — আগের যেকোনো মাসে ফিরে যেতে পারবেন।",
+  nextMonth: "পরের মাস", monthRunning: "চলমান", monthClosed: "সম্পন্ন",
+  monthlyHistoryNote: "এই হিসাব শুধু দেখার জন্য মাস অনুযায়ী ভাগ করা — পার্টনারের ক্যাপিটাল সবসময় চলমান থাকে, কখনো জিরো হয় না।",
 };
 
 export const dict = { en, bn };
@@ -463,6 +471,10 @@ export function fmtDate(iso: string | null | undefined, lang: Lang, withTime = f
 }
 export function fmtShortDate(iso: string, lang: Lang) {
   return new Intl.DateTimeFormat(locale(lang), { timeZone: "Asia/Dhaka", day: "numeric", month: "short" }).format(new Date(iso + "T00:00:00+06:00"));
+}
+/** 'নভেম্বর ২০২৬' / 'November 2026' from a 'YYYY-MM' string. */
+export function fmtMonth(ym: string, lang: Lang) {
+  return new Intl.DateTimeFormat(locale(lang), { timeZone: "Asia/Dhaka", month: "long", year: "numeric" }).format(new Date(ym + "-01T00:00:00+06:00"));
 }
 export function fmtNum(n: number, lang: Lang, digits = 0) {
   return new Intl.NumberFormat(lang === "bn" ? "bn-BD" : "en-IN", { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n);

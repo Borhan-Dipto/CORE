@@ -1,6 +1,7 @@
-import { Page } from "@/components/shell/Page";
+import { Page, Notice } from "@/components/shell/Page";
 import { Kpi } from "@/components/data/Kpi";
 import { DateRange } from "@/components/data/DateRange";
+import { MonthStepper } from "@/components/data/MonthStepper";
 import { RevenueTrendChart, RankBars } from "@/components/charts/Charts";
 import { CampaignTable } from "@/components/data/CampaignTable";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +9,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { loadBizPage } from "@/lib/bizpage";
 import { getOrderSummary, getPnl } from "@/lib/sales";
 import { getCampaignPerformance } from "@/lib/campaignPerf";
-import { chartRange } from "@/lib/range";
+import { chartRange, currentYm } from "@/lib/range";
 import { fmtMoney, fmtNum } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { DocumentMenu } from "@/components/documents";
@@ -17,8 +18,11 @@ export const metadata = { title: "Profit & loss" };
 
 export default async function PnlPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { id } = await params;
-  const p = await loadBizPage(id, await searchParams);
-  const { t, lang, range, members } = p;
+  const sp = await searchParams;
+  const p = await loadBizPage(id, sp);
+  const { t, lang, range, members, business } = p;
+  const isDaily = business.accounting_mode === "daily";
+  const ym = range.key === "month_ym" ? sp.ym : currentYm();
   const cr = chartRange(range);
   const [pl, s, chart] = await Promise.all([getPnl(id, range.from, range.to), getOrderSummary(id, range.from, range.to),
     range.key === "all" ? getOrderSummary(id, cr.from, cr.to) : Promise.resolve(null)]);
@@ -30,8 +34,10 @@ export default async function PnlPage({ params, searchParams }: { params: Promis
     </div>
   );
   return (
-    <Page wide title={t.pnl} actions={<><DateRange t={t} current={range.key} from={range.from} to={range.to} />
+    <Page wide title={t.pnl} actions={<>{isDaily && <MonthStepper t={t} lang={lang} ym={ym} />}<DateRange t={t} current={range.key} from={range.from} to={range.to} />
       <DocumentMenu t={t} href={`/doc/report/${id}?from=${cr.from}&to=${cr.to}`} label={t.businessReport} /></>}>
+      {isDaily && <p className="-mt-2 text-xs text-muted-foreground">{t.monthlyHistoryNote}</p>}
+      {isDaily && pl.stock_data_missing && <Notice><span><strong>{t.stockMissingShort}</strong> {t.stockMissing}</span></Notice>}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Kpi label={t.kpiRevenue} value={fmtMoney(pl.revenue, lang)} definition={t.kpiRevenueDef} />
         <Kpi label={t.kpiGross} value={fmtMoney(pl.gross_profit, lang)} definition={t.kpiGrossDef} tone={pl.gross_profit < 0 ? "negative" : "positive"} />

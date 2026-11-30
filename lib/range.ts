@@ -1,4 +1,4 @@
-export type RangeKey = "today" | "7d" | "30d" | "month" | "prev_month" | "year" | "all" | "custom";
+export type RangeKey = "today" | "7d" | "30d" | "month" | "prev_month" | "year" | "all" | "custom" | "month_ym";
 export type DateRange = { key: RangeKey; from: string; to: string };
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -6,13 +6,36 @@ export function todayDhaka() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
 }
 const isIso = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const isYm = (s?: string) => !!s && /^\d{4}-\d{2}$/.test(s);
 
-/** Resolve ?range=&from=&to= into concrete Dhaka-local dates. Default: last 30 days. */
-export function resolveRange(sp: { range?: string; from?: string; to?: string }): DateRange {
+/** First/last day of a 'YYYY-MM' month, clamped so `to` never runs past today (an in-progress month shows only what's happened so far). */
+export function ymBounds(ym: string) {
+  const today = todayDhaka();
+  const [y, m] = ym.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const last = new Date(Date.UTC(y, m, 0));
+  const to = iso(last) > today ? today : iso(last);
+  return { from: iso(first), to };
+}
+
+/** Shift a 'YYYY-MM' string by `delta` months. */
+export function shiftYm(ym: string, delta: number) {
+  const [y, m] = ym.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+export function currentYm() {
+  return todayDhaka().slice(0, 7);
+}
+
+/** Resolve ?range=&from=&to=&ym= into concrete Dhaka-local dates. Default: last 30 days. */
+export function resolveRange(sp: { range?: string; from?: string; to?: string; ym?: string }): DateRange {
   const today = todayDhaka();
   const t = new Date(today + "T00:00:00Z");
   const shift = (days: number) => { const d = new Date(t); d.setUTCDate(d.getUTCDate() + days); return iso(d); };
   const key = (sp.range ?? "30d") as RangeKey;
+  if (key === "month_ym" && isYm(sp.ym)) return { key, ...ymBounds(sp.ym!) };
   switch (key) {
     case "today": return { key, from: today, to: today };
     case "7d": return { key, from: shift(-6), to: today };
