@@ -77,13 +77,13 @@ export function OrdersTable({ rows, t, lang, businessId, empty, canWrite }: { ro
       ),
     },
     {
-      id: "customer", accessorFn: (r) => `${r.customer_name ?? ""} ${r.customer_phone ?? ""}`, header: t.customer, meta: { label: t.customer, className: "min-w-40" },
+      id: "customer", accessorFn: (r) => `${r.customer_name ?? ""} ${r.customer_phone ?? ""}`, header: t.customer, meta: { label: t.customer, className: "min-w-28 sm:min-w-40" },
       cell: ({ row }) => (
         <div className="min-w-0"><p className="truncate">{row.original.customer_name || "—"}</p><p className="truncate text-xs text-muted-foreground">{row.original.customer_phone}</p></div>
       ),
     },
     {
-      id: "items", accessorFn: (r) => r.items.map((i) => i.product_name).join(", "), header: t.items, meta: { label: t.items, className: "min-w-48" },
+      id: "items", accessorFn: (r) => r.items.map((i) => i.product_name).join(", "), header: t.items, meta: { label: t.items, className: "min-w-48", hideBelowSm: true },
       cell: ({ row }) => {
         const it = row.original.items;
         return <div className="min-w-0 text-[13px]"><p className="truncate">{it[0]?.product_name}{it[0]?.qty > 1 ? ` × ${fmtNum(it[0].qty, lang)}` : ""}</p>
@@ -100,7 +100,7 @@ export function OrdersTable({ rows, t, lang, businessId, empty, canWrite }: { ro
       ),
     },
     {
-      id: "courier", accessorFn: (r) => [r.courier, r.tracking_no].filter(Boolean).join(" "), header: t.courier, meta: { label: t.courier },
+      id: "courier", accessorFn: (r) => [r.courier, r.tracking_no].filter(Boolean).join(" "), header: t.courier, meta: { label: t.courier, hideBelowSm: true },
       cell: ({ row }) => (
         <div className="text-[13px]"><p>{row.original.courier || "—"}</p>
           {row.original.tracking_no && (
@@ -117,7 +117,7 @@ export function OrdersTable({ rows, t, lang, businessId, empty, canWrite }: { ro
       cell: ({ row }) => <span className="font-medium">{fmtMoney(row.original.net_sales, lang)}</span>,
     },
     {
-      id: "profit", accessorKey: "profit", header: t.profitLabel, meta: { label: t.profitLabel, align: "right", csv: (r: unknown) => (r as OrderRow).profit } satisfies ColMeta,
+      id: "profit", accessorKey: "profit", header: t.profitLabel, meta: { label: t.profitLabel, align: "right", hideBelowSm: true, csv: (r: unknown) => (r as OrderRow).profit } satisfies ColMeta,
       cell: ({ row }) => {
         const r = row.original; const counts = r.status === "delivered";
         return <span className={cn("whitespace-nowrap", !counts ? "text-muted-foreground" : r.profit >= 0 ? "text-success" : "text-destructive")}>{fmtMoney(r.profit, lang, { sign: counts })}</span>;

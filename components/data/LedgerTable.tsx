@@ -36,12 +36,12 @@ export function LedgerTable({ rows, t, lang, variant, businessId, canWrite, acco
     ];
     if (variant === "all" || variant === "capital" || variant === "recent") {
       cols.push({
-        id: "type", accessorFn: (r) => t.txnTypes[r.txn_type], header: t.type, meta: { label: t.type },
+        id: "type", accessorFn: (r) => t.txnTypes[r.txn_type], header: t.type, meta: { label: t.type, hideBelowSm: true },
         cell: ({ row }) => <TypeBadge type={row.original.txn_type} t={t} />,
       });
     }
     cols.push({
-      id: "title", header: variant === "capital" ? t.partner : t.title, meta: { label: t.title, className: "min-w-52" },
+      id: "title", header: variant === "capital" ? t.partner : t.title, meta: { label: t.title, className: "min-w-32 sm:min-w-52" },
       accessorFn: (r) => [r.title, r.category_name, r.partner_id && partners[r.partner_id], r.campaign_name, r.target_product, r.reference].filter(Boolean).join(" "),
       cell: ({ row }) => {
         const r = row.original;
@@ -58,7 +58,7 @@ export function LedgerTable({ rows, t, lang, variant, businessId, canWrite, acco
     });
     if (variant === "ads") {
       cols.push({
-        id: "platform", accessorFn: (r) => (r.ad_platform ? t.platforms[r.ad_platform] : ""), header: t.platform, meta: { label: t.platform },
+        id: "platform", accessorFn: (r) => (r.ad_platform ? t.platforms[r.ad_platform] : ""), header: t.platform, meta: { label: t.platform, hideBelowSm: true },
         cell: ({ row }) => row.original.ad_platform ? <Badge variant="brand">{t.platforms[row.original.ad_platform]}</Badge> : <span className="text-muted-foreground">—</span>,
       });
       cols.push({
@@ -73,14 +73,14 @@ export function LedgerTable({ rows, t, lang, variant, businessId, canWrite, acco
     }
     if (variant === "expenses" || variant === "all") {
       cols.push({
-        id: "category", accessorKey: "category_name", header: t.category, meta: { label: t.category },
+        id: "category", accessorKey: "category_name", header: t.category, meta: { label: t.category, hideBelowSm: true },
         cell: ({ row }) => row.original.category_name
           ? <Badge variant={row.original.is_advertising ? "brand" : "neutral"}>{row.original.category_name}</Badge>
           : <span className="text-muted-foreground">—</span>,
       });
     }
     cols.push({
-      id: "source", header: variant === "capital" ? t.account_ : t.paidFrom, meta: { label: t.account_ },
+      id: "source", header: variant === "capital" ? t.account_ : t.paidFrom, meta: { label: t.account_, hideBelowSm: true },
       accessorFn: (r) => sourceLabel(r, accounts, partners, t),
       cell: ({ row }) => <span className="whitespace-nowrap text-[13px] text-muted-foreground">{sourceLabel(row.original, accounts, partners, t)}</span>,
     });
@@ -97,7 +97,7 @@ export function LedgerTable({ rows, t, lang, variant, businessId, canWrite, acco
       },
     });
     cols.push({
-      id: "status", accessorFn: (r) => (r.status === "reversed" ? t.reversed : ""), header: "", enableSorting: false, meta: { className: "w-24" },
+      id: "status", accessorFn: (r) => (r.status === "reversed" ? t.reversed : ""), header: "", enableSorting: false, meta: { className: "w-24", hideBelowSm: true },
       cell: ({ row }) => row.original.status === "reversed"
         ? <Badge variant="warning" title={row.original.reversal_reason ?? ""}><Undo2 /> {t.reversed}</Badge> : null,
     });

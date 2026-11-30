@@ -12,7 +12,7 @@ import { Menu, MenuTrigger, MenuContent, MenuCheckItem, MenuLabel } from "@/comp
 import { cn } from "@/lib/utils";
 import type { Dict } from "@/lib/i18n";
 
-export type ColMeta = { align?: "right"; className?: string; label?: string; csv?: (row: unknown) => string | number };
+export type ColMeta = { align?: "right"; className?: string; label?: string; csv?: (row: unknown) => string | number; /** hide this column on narrow phones — for secondary detail, not the row's main identity/amount */ hideBelowSm?: boolean };
 
 export function DataTable<T>({ data, columns, t, toolbar, exportName, empty, pageSize = 20, initialSort, dense, rowId }: {
   data: T[]; columns: ColumnDef<T, unknown>[]; t: Dict; toolbar?: React.ReactNode; exportName?: string;
@@ -69,43 +69,46 @@ export function DataTable<T>({ data, columns, t, toolbar, exportName, empty, pag
           {exportName && <Button variant="ghost" size="sm" onClick={exportCsv} disabled={!data.length}><Download /><span className="hidden sm:inline">{t.exportCsv}</span></Button>}
         </div>
       </div>
-      <div className="relative overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead>
-            {table.getHeaderGroups().map((hg) => (
-              <tr key={hg.id} className="border-b border-border bg-muted/40">
-                {hg.headers.map((h) => {
-                  const m = h.column.columnDef.meta as ColMeta | undefined;
-                  const sorted = h.column.getIsSorted();
-                  return (
-                    <th key={h.id} scope="col" aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
-                      className={cn("h-10 px-4 text-left text-xs font-medium whitespace-nowrap text-muted-foreground", m?.align === "right" && "text-right", m?.className)}>
-                      {h.isPlaceholder ? null : h.column.getCanSort() ? (
-                        <button onClick={h.column.getToggleSortingHandler()} className={cn("inline-flex items-center gap-1 hover:text-foreground", m?.align === "right" && "flex-row-reverse")}>
-                          {flexRender(h.column.columnDef.header, h.getContext())}
-                          {sorted === "asc" ? <ArrowUp className="size-3" /> : sorted === "desc" ? <ArrowDown className="size-3" /> : null}
-                        </button>
-                      ) : flexRender(h.column.columnDef.header, h.getContext())}
-                    </th>
-                  );
-                })}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {rows.length ? rows.map((r) => (
-              <tr key={r.id} data-id={rowId?.(r.original)} className={cn("border-b border-border last:border-0 transition-colors hover:bg-muted/40", rowId && "cursor-pointer")}>
-                {r.getVisibleCells().map((c) => {
-                  const m = c.column.columnDef.meta as ColMeta | undefined;
-                  return <td key={c.id} className={cn("px-4 align-middle", dense ? "py-2" : "py-3", m?.align === "right" && "tabular text-right", m?.className)}>{flexRender(c.column.columnDef.cell, c.getContext())}</td>;
-                })}
-              </tr>
-            )) : (
-              <tr><td colSpan={columns.length} className="p-0">{empty ?? <p className="py-12 text-center text-sm text-muted-foreground">{t.noResults}</p>}</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      {!rows.length ? (
+        // Nothing to show yet — render the empty state at full width, not squeezed inside a wide, horizontally-scrolling table.
+        <div className="p-0">{empty ?? <p className="py-12 text-center text-sm text-muted-foreground">{t.noResults}</p>}</div>
+      ) : (
+        <div className="relative overflow-x-auto">
+          <table className="w-full min-w-[420px] text-sm">
+            <thead>
+              {table.getHeaderGroups().map((hg) => (
+                <tr key={hg.id} className="border-b border-border bg-muted/40">
+                  {hg.headers.map((h) => {
+                    const m = h.column.columnDef.meta as ColMeta | undefined;
+                    const sorted = h.column.getIsSorted();
+                    return (
+                      <th key={h.id} scope="col" aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
+                        className={cn("h-10 px-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground sm:px-4", m?.align === "right" && "text-right", m?.hideBelowSm && "hidden sm:table-cell", m?.className)}>
+                        {h.isPlaceholder ? null : h.column.getCanSort() ? (
+                          <button onClick={h.column.getToggleSortingHandler()} className={cn("inline-flex items-center gap-1 hover:text-foreground", m?.align === "right" && "flex-row-reverse")}>
+                            {flexRender(h.column.columnDef.header, h.getContext())}
+                            {sorted === "asc" ? <ArrowUp className="size-3" /> : sorted === "desc" ? <ArrowDown className="size-3" /> : null}
+                          </button>
+                        ) : flexRender(h.column.columnDef.header, h.getContext())}
+                      </th>
+                    );
+                  })}
+                </tr>
+              ))}
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} data-id={rowId?.(r.original)} className={cn("border-b border-border last:border-0 transition-colors hover:bg-muted/40", rowId && "cursor-pointer")}>
+                  {r.getVisibleCells().map((c) => {
+                    const m = c.column.columnDef.meta as ColMeta | undefined;
+                    return <td key={c.id} className={cn("px-2 align-middle sm:px-4", dense ? "py-2" : "py-3", m?.align === "right" && "tabular text-right", m?.hideBelowSm && "hidden sm:table-cell", m?.className)}>{flexRender(c.column.columnDef.cell, c.getContext())}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {pages > 1 && (
         <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
           <span className="tabular">{table.getFilteredRowModel().rows.length} {t.rows}</span>

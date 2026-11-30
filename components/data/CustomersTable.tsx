@@ -17,7 +17,7 @@ export type CustomerRow = {
 export function CustomersTable({ rows, t, lang, businessId }: { rows: CustomerRow[]; t: Dict; lang: Lang; businessId: string }) {
   const columns = React.useMemo<ColumnDef<CustomerRow, unknown>[]>(() => [
     {
-      id: "customer", accessorFn: (r) => `${r.name} ${r.phone ?? ""} ${r.address ?? ""}`, header: t.customer, meta: { label: t.customer, className: "min-w-52" } satisfies ColMeta,
+      id: "customer", accessorFn: (r) => `${r.name} ${r.phone ?? ""} ${r.address ?? ""}`, header: t.customer, meta: { label: t.customer, className: "min-w-32 sm:min-w-52" } satisfies ColMeta,
       cell: ({ row }) => {
         const r = row.original;
         return (
@@ -30,11 +30,11 @@ export function CustomersTable({ rows, t, lang, businessId }: { rows: CustomerRo
         );
       },
     },
-    { id: "orders", accessorKey: "orders", header: t.orders, meta: { label: t.orders, align: "right" } satisfies ColMeta,
+    { id: "orders", accessorKey: "orders", header: t.orders, meta: { label: t.orders, align: "right", hideBelowSm: true } satisfies ColMeta,
       cell: ({ row }) => <span>{fmtNum(row.original.orders, lang)}</span> },
-    { id: "delivered", accessorKey: "delivered", header: t.orderStatuses.delivered, meta: { label: t.orderStatuses.delivered, align: "right" } satisfies ColMeta,
+    { id: "delivered", accessorKey: "delivered", header: t.orderStatuses.delivered, meta: { label: t.orderStatuses.delivered, align: "right", hideBelowSm: true } satisfies ColMeta,
       cell: ({ row }) => <span>{fmtNum(row.original.delivered, lang)}</span> },
-    { id: "returned", accessorKey: "returned", header: t.orderStatuses.returned, meta: { label: t.orderStatuses.returned, align: "right" } satisfies ColMeta,
+    { id: "returned", accessorKey: "returned", header: t.orderStatuses.returned, meta: { label: t.orderStatuses.returned, align: "right", hideBelowSm: true } satisfies ColMeta,
       cell: ({ row }) => <span className={row.original.returned ? "text-destructive" : "text-muted-foreground"}>{fmtNum(row.original.returned, lang)}</span> },
     { id: "spent", accessorKey: "spent", header: t.totalBought, meta: { label: t.totalBought, align: "right", csv: (r: unknown) => (r as CustomerRow).spent } satisfies ColMeta,
       cell: ({ row }) => <span className="font-medium">{fmtMoney(row.original.spent, lang)}</span> },
