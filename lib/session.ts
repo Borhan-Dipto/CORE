@@ -23,7 +23,7 @@ export async function getT() {
 export type Business = {
   id: string; name: string; description: string | null; category: string | null; email: string | null;
   phone: string | null; address: string | null; start_date: string | null; fiscal_year_start_month: number;
-  status: "active" | "archived"; created_at: string;
+  status: "active" | "archived"; created_at: string; accounting_mode: "orders" | "daily";
 };
 
 /** Current user + owner flag. Redirects to /login when signed out. Cached per request. */

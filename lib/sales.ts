@@ -26,6 +26,8 @@ export type Pnl = {
   revenue: number; cogs: number; direct_costs: number; gross_profit: number; operating_expenses: number; ad_spend: number; other_income: number;
   net_profit: number; inventory_purchases: number; roas: number | null; opex_by_category: { name: string; total: number }[];
   allocations: { user_id: string; percentage: number; amount: number }[];
+  /** only set for a 'daily' accounting-mode business: true when opening/closing stock for the period isn't entered yet */
+  stock_data_missing?: boolean;
 };
 
 export const getProducts = cache(async (businessId: string): Promise<Product[]> => {
@@ -96,5 +98,22 @@ export const getPnl = cache(async (businessId: string, from: string, to: string)
     inventory_purchases: num(s.inventory_purchases), roas: s.roas == null ? null : num(s.roas),
     opex_by_category: ((s.opex_by_category as { name: string; total: number }[]) ?? []).map((x) => ({ ...x, total: num(x.total) })),
     allocations: ((s.allocations as { user_id: string; percentage: number; amount: number }[]) ?? []).map((x) => ({ ...x, percentage: num(x.percentage), amount: num(x.amount) })),
+    stock_data_missing: s.stock_data_missing === true,
   };
+});
+
+export type MonthlyStock = { period_month: string; opening_value: number | null; closing_value: number | null; note: string | null };
+export type DueBill = { id: string; label: string; amount: number; due_date: string; category_id: string; overdue: boolean };
+
+export const getMonthlyStock = cache(async (businessId: string, monthsBack = 6): Promise<MonthlyStock[]> => {
+  const { supabase } = await getContext();
+  const { data } = await supabase.from("monthly_stock").select("period_month, opening_value, closing_value, note")
+    .eq("business_id", businessId).order("period_month", { ascending: false }).limit(monthsBack);
+  return (data ?? []).map((r) => ({ ...r, opening_value: r.opening_value == null ? null : num(r.opening_value), closing_value: r.closing_value == null ? null : num(r.closing_value) }));
+});
+
+export const getDueBills = cache(async (businessId: string): Promise<DueBill[]> => {
+  const { supabase } = await getContext();
+  const { data } = await supabase.rpc("due_recurring_bills", { p_business: businessId });
+  return ((data ?? []) as DueBill[]).map((b) => ({ ...b, amount: num(b.amount) }));
 });

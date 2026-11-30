@@ -229,6 +229,17 @@ export function DeleteBusinessButton({ t, id, name }: { t: Dict; id: string; nam
   );
 }
 
+export function EnableDailyModeButton({ t, id }: { t: Dict; id: string }) {
+  return (
+    <ConfirmDialog trigger={<Button variant="outline">{t.enableDailyMode}</Button>} title={t.enableDailyMode} description={t.enableDailyModeDesc}
+      confirmLabel={t.enableDailyMode} cancelLabel={t.cancel}
+      onConfirm={async () => {
+        const r = await A.enableDailyAccounting(id);
+        if (r?.error) toast.error(r.error); else toast.success(r?.ok ?? t.savedOk);
+      }} />
+  );
+}
+
 // ---------- Partners ----------
 function InviteResult({ t, link, email, businessName }: { t: Dict; link: string; email: string; businessName: string }) {
   const [copied, setCopied] = React.useState(false);

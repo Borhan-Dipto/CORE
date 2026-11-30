@@ -205,6 +205,19 @@ const en = {
   tagline: "Tagline", website: "Website", paymentInfo: "Payment information", paymentInfoPh: "bKash (Personal): 01XXXXXXXXX\nBank: City Bank, A/C 123…",
   policyNote: "Return / warranty policy", policyNotePh: "7-day replacement for manufacturing defects…", thankYou: "Thank-you message", thankYouPh: "Thank you for shopping with us!",
   signatory: "Authorized signatory (name / title)", signatoryPh: "Iftekhar Rasul, Managing Partner", previewInvoice: "Preview a sample",
+  // daily-entry accounting mode
+  dailyEntry: "Daily entry", addDailyEntry: "Add today's entry", dailyEntryRecorded: "Daily entry recorded.",
+  dailyEntryDesc: "One entry for the whole day — sales, purchases, expenses, investments and withdrawals.",
+  totalSales: "Total sales", coverPurchase: "Cover purchase", adExpense: "Advertising expense", agencyCharge: "Agency service charge",
+  cashIn: "Cash in (other)", cashWithdrawal: "Cash withdrawal", partnerInvestments: "Partner investment (new)", partnerWithdrawals: "Partner personal withdrawal",
+  notePh: "Note (optional)", postedAsGroup: "Posted together", reverseGroupDesc: "This reverses every line of this daily entry at once. Nothing is deleted — the history stays.",
+  monthlyStock: "Monthly stock", openingStock: "Opening stock value", closingStock: "Closing stock value", stockSaved: "Stock value saved.",
+  stockHelp: "Total purchase-price value of unsold cover stock. Closing stock becomes next month's opening automatically.",
+  stockMissing: "Set this month's stock value for an accurate profit figure.", stockMissingShort: "Stock value not set — profit is only an estimate.",
+  savedOk: "Saved.", recurringBills: "Recurring bills", dueBills: "Due now", noDueBills: "Nothing due right now.",
+  markPaid: "Mark paid", billLabel: "Label", billAmount: "Amount", billDays: "Days of month (e.g. 1,15)", addBill: "Add recurring bill",
+  enableDailyMode: "Switch to daily-entry accounting", enableDailyModeDesc: "For a business where per-item cost/price can't be tracked — switches to one daily total entry and stock-based profit, instead of per-order tracking. This cannot be undone from here.",
+  overdue: "Overdue",
 };
 
 const bn: typeof en = {
@@ -398,6 +411,19 @@ const bn: typeof en = {
   tagline: "ট্যাগলাইন", website: "ওয়েবসাইট", paymentInfo: "পেমেন্টের তথ্য", paymentInfoPh: "বিকাশ (পার্সোনাল): 01XXXXXXXXX\nব্যাংক: সিটি ব্যাংক, A/C 123…",
   policyNote: "রিটার্ন / ওয়ারেন্টি নীতি", policyNotePh: "ম্যানুফ্যাকচারিং ত্রুটিতে ৭ দিনের মধ্যে রিপ্লেসমেন্ট…", thankYou: "ধন্যবাদ বার্তা", thankYouPh: "আমাদের থেকে কেনাকাটার জন্য ধন্যবাদ!",
   signatory: "অনুমোদনকারী (নাম / পদবি)", signatoryPh: "ইফতেখার রসুল, ম্যানেজিং পার্টনার", previewInvoice: "নমুনা দেখুন",
+  // daily-entry accounting mode
+  dailyEntry: "দৈনিক এন্ট্রি", addDailyEntry: "আজকের এন্ট্রি যোগ করুন", dailyEntryRecorded: "দৈনিক এন্ট্রি লেখা হয়েছে।",
+  dailyEntryDesc: "পুরো দিনের একটা এন্ট্রি — বিক্রি, কেনা, খরচ, ইনভেস্টমেন্ট আর উত্তোলন।",
+  totalSales: "মোট বিক্রি", coverPurchase: "কভার ক্রয়", adExpense: "বিজ্ঞাপন খরচ", agencyCharge: "এজেন্সি সার্ভিস চার্জ",
+  cashIn: "ক্যাশ ইন (অন্যান্য)", cashWithdrawal: "ক্যাশ উত্তোলন", partnerInvestments: "পার্টনার ইনভেস্টমেন্ট (নতুন)", partnerWithdrawals: "পার্টনার ব্যক্তিগত উত্তোলন",
+  notePh: "নোট (ঐচ্ছিক)", postedAsGroup: "একসাথে পোস্ট হয়েছে", reverseGroupDesc: "এটা এই দৈনিক এন্ট্রির সবগুলো লাইন একসাথে বাতিল করবে। কিছু মুছে যাবে না — ইতিহাস থেকে যাবে।",
+  monthlyStock: "মাসিক স্টক", openingStock: "শুরুর স্টক মূল্য", closingStock: "শেষের স্টক মূল্য", stockSaved: "স্টক মূল্য সংরক্ষিত হয়েছে।",
+  stockHelp: "অবিক্রিত কভারের মোট কেনা দাম (মূল্য)। শেষের স্টক স্বয়ংক্রিয়ভাবে পরের মাসের শুরুর স্টক হয়ে যাবে।",
+  stockMissing: "সঠিক লাভের হিসাবের জন্য এই মাসের স্টক মূল্য দিন।", stockMissingShort: "স্টক মূল্য দেওয়া হয়নি — লাভ শুধু একটা আনুমানিক হিসাব।",
+  savedOk: "সংরক্ষিত হয়েছে।", recurringBills: "নিয়মিত বিল", dueBills: "এখন দিতে হবে", noDueBills: "এখন কোনো বিল বাকি নেই।",
+  markPaid: "পরিশোধ হয়েছে", billLabel: "নাম", billAmount: "পরিমাণ", billDays: "মাসের কত তারিখে (যেমন 1,15)", addBill: "নিয়মিত বিল যোগ করুন",
+  enableDailyMode: "দৈনিক-এন্ট্রি অ্যাকাউন্টিং চালু করুন", enableDailyModeDesc: "যে ব্যবসায় প্রতিটা পণ্যের আলাদা কেনা দাম ট্র্যাক করা সম্ভব না — অর্ডার-ভিত্তিক হিসাবের বদলে একটা দৈনিক টোটাল এন্ট্রি আর স্টক-ভিত্তিক লাভের হিসাব চালু হবে। এটা এখান থেকে ফিরিয়ে নেওয়া যাবে না।",
+  overdue: "বকেয়া",
 };
 
 export const dict = { en, bn };

@@ -11,7 +11,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { loadBizPage } from "@/lib/bizpage";
 import { getSummary, getTransactions, getPendingInvites } from "@/lib/workspace";
-import { getPnl, getOrderSummary } from "@/lib/sales";
+import { getPnl, getOrderSummary, getMonthlyStock, getDueBills } from "@/lib/sales";
+import { DailyEntryDialog, DueBillsCard, StockEntryForm } from "@/components/forms/daily";
 import { chartRange, pctChange, previousRange } from "@/lib/range";
 import { getCampaignPerformance } from "@/lib/campaignPerf";
 import { Notice } from "@/components/shell/Page";
@@ -33,11 +34,16 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
     getOrderSummary(id, range.from, range.to),
   ]);
   const prevR = previousRange(range);
-  const [prevS, prevPl, campaigns] = await Promise.all([
+  const isDaily = business.accounting_mode === "daily";
+  const [prevS, prevPl, campaigns, monthlyStock, dueBills] = await Promise.all([
     prevR ? getSummary(id, prevR.from, prevR.to) : Promise.resolve(null),
     prevR ? getPnl(id, prevR.from, prevR.to) : Promise.resolve(null),
     getCampaignPerformance(id, range.from, range.to, os),
+    isDaily ? getMonthlyStock(id, 1) : Promise.resolve([]),
+    isDaily && p.writable ? getDueBills(id) : Promise.resolve([]),
   ]);
+  const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date()).slice(0, 7) + "-01";
+  const curStock = monthlyStock.find((m) => m.period_month === thisMonth);
   const vs = (cur: number, prev: number | undefined, invert = false) => prev === undefined ? undefined : { pct: pctChange(cur, prev), label: t.vsPrevious, invert, lang };
   const weak = campaigns.filter((c) => c.spend >= 300 && (c.roas ?? 0) < 1 && c.campaign.trim());
   const daily = (chart ?? s).daily;
@@ -57,7 +63,8 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   const hero = (
     <Hero mark={<BrassMark name={business.name} />} title={business.name}
       subtitle={[business.category, `${fmtDate(range.from === "2000-01-01" ? cr.from : range.from, lang)} – ${fmtDate(range.to, lang)}`].filter(Boolean).join(" · ")}
-      actions={<><DateRange t={t} current={range.key} from={range.from} to={range.to} />{p.writable && <ExpenseDialog t={t} businessId={id} opts={p.opts} />}</>}
+      actions={<><DateRange t={t} current={range.key} from={range.from} to={range.to} />
+        {p.writable && (isDaily ? <DailyEntryDialog t={t} businessId={id} opts={p.opts} /> : <ExpenseDialog t={t} businessId={id} opts={p.opts} />)}</>}
       headlineLabel={t.kpiNet} headline={fmtMoney(pl.net_profit, lang, { sign: true })} headlineTone={pl.net_profit < 0 ? "negative" : undefined}
       delta={netPct === null ? null : { text: `${pctTxt(netPct)} · ${t.vsPrevious}`, good: netPct >= 0 }}
       stats={[
@@ -83,6 +90,10 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
             ))}
           </CardContent>
         </Card>
+      )}
+
+      {isDaily && pl.stock_data_missing && (
+        <Notice><span><strong>{t.stockMissingShort}</strong> {t.stockMissing}</span></Notice>
       )}
 
       {weak.length > 0 && (
@@ -154,6 +165,18 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
           </CardContent>
         </Card>
       </div>
+
+      {isDaily && p.writable && (
+        <div className="grid gap-6 xl:grid-cols-3">
+          <Card className="xl:col-span-2">
+            <CardHeader><CardTitle>{t.monthlyStock}</CardTitle><CardDescription>{t.stockHelp}</CardDescription></CardHeader>
+            <CardContent>
+              <StockEntryForm t={t} businessId={id} month={thisMonth} opening={curStock?.opening_value ?? null} closing={curStock?.closing_value ?? null} />
+            </CardContent>
+          </Card>
+          <DueBillsCard t={t} lang={lang} businessId={id} bills={dueBills} accountId={p.opts.accounts.find((a) => a.is_active)?.id} />
+        </div>
+      )}
     </Page>
   );
 }

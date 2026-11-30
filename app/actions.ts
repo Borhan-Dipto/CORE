@@ -322,6 +322,74 @@ export async function reverseTxn(txnId: string, businessId: string, reason: stri
   return ok("reversedOk");
 }
 
+// ---------- Daily-entry accounting mode (DovenBD-style businesses) ----------
+export async function postDailyEntry(_: FormState, fd: FormData): Promise<FormState> {
+  const supabase = await createClient();
+  let investments: unknown[] = [], withdrawals: unknown[] = [];
+  try { investments = JSON.parse(str(fd, "investments") || "[]"); } catch {}
+  try { withdrawals = JSON.parse(str(fd, "withdrawals") || "[]"); } catch {}
+  const { error } = await supabase.rpc("post_daily_entry", {
+    p_business: str(fd, "business_id"), p_date: str(fd, "date"), p_account: opt(fd, "account_id"),
+    p_sales: amount(fd, "sales"), p_cover_purchase: amount(fd, "cover_purchase"),
+    p_ad_expense: amount(fd, "ad_expense"), p_agency_charge: amount(fd, "agency_charge"),
+    p_cash_in: amount(fd, "cash_in"), p_cash_withdrawal: amount(fd, "cash_withdrawal"),
+    p_investments: investments, p_withdrawals: withdrawals, p_note: opt(fd, "note"),
+  });
+  if (error) return fail(error);
+  refresh(str(fd, "business_id"));
+  notifyLater(supabase, str(fd, "business_id"));
+  return ok("dailyEntryRecorded");
+}
+
+export async function reverseDailyEntry(groupId: string, businessId: string, reason: string): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reverse_daily_entry", { p_daily_entry_id: groupId, p_reason: reason });
+  if (error) return fail(error);
+  refresh(businessId);
+  notifyLater(supabase, businessId);
+  return ok("reversedOk");
+}
+
+export async function setMonthlyStock(_: FormState, fd: FormData): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_monthly_stock", {
+    p_business: str(fd, "business_id"), p_month: str(fd, "month"),
+    p_opening: opt(fd, "opening") ? amount(fd, "opening") : null, p_closing: opt(fd, "closing") ? amount(fd, "closing") : null,
+    p_note: opt(fd, "note"),
+  });
+  if (error) return fail(error);
+  refresh(str(fd, "business_id"));
+  return ok("stockSaved");
+}
+
+export async function payRecurringBillAction(billId: string, businessId: string, accountId: string): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("pay_recurring_bill", { p_bill: billId, p_account: accountId });
+  if (error) return fail(error);
+  refresh(businessId);
+  notifyLater(supabase, businessId);
+  return ok("expenseRecorded");
+}
+
+export async function createRecurringBill(_: FormState, fd: FormData): Promise<FormState> {
+  const supabase = await createClient();
+  const days = str(fd, "days_of_month").split(",").map((s) => parseInt(s.trim(), 10)).filter((n) => n >= 1 && n <= 31);
+  const { error } = await supabase.from("recurring_bills").insert({
+    business_id: str(fd, "business_id"), label: str(fd, "label"), amount: amount(fd), category_id: str(fd, "category_id"), days_of_month: days,
+  });
+  if (error) return fail(error);
+  refresh(str(fd, "business_id"));
+  return ok("savedOk");
+}
+
+export async function enableDailyAccounting(businessId: string): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("enable_daily_accounting", { p_business: businessId });
+  if (error) return fail(error);
+  refresh(businessId);
+  return ok("savedOk");
+}
+
 export async function addAccount(_: FormState, fd: FormData): Promise<FormState> {
   const name = str(fd, "name");
   if (!name) return { error: await msg("err_name_required"), at: Date.now() };
