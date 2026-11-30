@@ -222,6 +222,8 @@ const en = {
   monthlyHistory: "Monthly history", monthlyHistoryDesc: "Each month's figures on their own — step back to see any earlier month.",
   nextMonth: "Next month", monthRunning: "Running", monthClosed: "Closed",
   monthlyHistoryNote: "Figures are grouped by month for viewing only — partner capital keeps running continuously and is never reset.",
+  backToThisMonth: "Back to this month", capitalSinceInception: "Total capital (since inception, never resets)",
+  thisMonthActivity: "This month's investment, withdrawal and profit — starts fresh at zero every month.",
 };
 
 const bn: typeof en = {
@@ -432,6 +434,8 @@ const bn: typeof en = {
   monthlyHistory: "মাসিক ইতিহাস", monthlyHistoryDesc: "প্রতি মাসের হিসাব আলাদা করে দেখুন — আগের যেকোনো মাসে ফিরে যেতে পারবেন।",
   nextMonth: "পরের মাস", monthRunning: "চলমান", monthClosed: "সম্পন্ন",
   monthlyHistoryNote: "এই হিসাব শুধু দেখার জন্য মাস অনুযায়ী ভাগ করা — পার্টনারের ক্যাপিটাল সবসময় চলমান থাকে, কখনো জিরো হয় না।",
+  backToThisMonth: "এই মাসে ফিরুন", capitalSinceInception: "সর্বমোট ক্যাপিটাল (শুরু থেকে, কখনো জিরো হয় না)",
+  thisMonthActivity: "এই মাসের ইনভেস্টমেন্ট, উত্তোলন আর লাভ — প্রতি মাসে একদম শূন্য থেকে শুরু হয়।",
 };
 
 export const dict = { en, bn };

@@ -33,3 +33,20 @@ export function MonthStepper({ t, lang, ym }: { t: Dict; lang: Lang; ym: string 
     </div>
   );
 }
+
+/** A small link next to MonthStepper to see the running, never-reset all-time total instead of one month. */
+export function AllTimeToggle({ t, isAll, ym }: { t: Dict; isAll: boolean; ym: string }) {
+  const router = useRouter();
+  const path = usePathname();
+  const sp = useSearchParams();
+  const go = (range: string) => {
+    const q = new URLSearchParams(sp.toString());
+    q.set("range", range);
+    if (range === "month_ym") q.set("ym", ym); else q.delete("ym");
+    q.delete("from"); q.delete("to");
+    router.push(`${path}?${q.toString()}`, { scroll: false });
+  };
+  return isAll
+    ? <Button variant="outline" size="sm" onClick={() => go("month_ym")}>{t.backToThisMonth}</Button>
+    : <Button variant="ghost" size="sm" onClick={() => go("all")}>{t.allTime}</Button>;
+}
