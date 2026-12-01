@@ -167,13 +167,13 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
                   <Avatar name={m.name} seed={m.email} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{m.name}</p>
-                    <p className="text-xs text-muted-foreground">{t.profitShare}: {m.percentage === null ? t.noSplit : `${fmtNum(m.percentage, lang)}%`}</p>
+                    <p className="truncate text-xs text-muted-foreground">{t.profitShare}: {m.percentage === null ? t.noSplit : `${fmtNum(m.percentage, lang)}%`}</p>
                   </div>
-                  <div className="text-right">
+                  <div className="shrink-0 text-right">
                     <p className={cn("tabular text-sm font-semibold", isDaily && monthNet < 0 && "text-destructive")}>{fmtMoney(isDaily ? monthNet : m.capital, lang, isDaily ? { sign: true } : {})}</p>
                     {isDaily
-                      ? <p className="tabular text-xs text-muted-foreground">{t.capitalSinceInception}: {fmtMoney(m.capital, lang)}</p>
-                      : pl.allocations.find((a) => a.user_id === m.user_id) && <p className={`tabular text-xs ${(pl.allocations.find((a) => a.user_id === m.user_id)?.amount ?? 0) < 0 ? "text-destructive" : "text-success"}`}>
+                      ? <p className="tabular truncate text-xs text-muted-foreground">{t.total}: {fmtMoney(m.capital, lang)}</p>
+                      : pl.allocations.find((a) => a.user_id === m.user_id) && <p className={`tabular truncate text-xs ${(pl.allocations.find((a) => a.user_id === m.user_id)?.amount ?? 0) < 0 ? "text-destructive" : "text-success"}`}>
                         {t.netProfit}: {fmtMoney(pl.allocations.find((a) => a.user_id === m.user_id)!.amount, lang, { sign: true })}</p>}
                   </div>
                 </div>
