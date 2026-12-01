@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { loadBizPage } from "@/lib/bizpage";
-import { getSummary, getTransactions, getPendingInvites, partnerPeriodFlow, CAPITAL_TXN_TYPES } from "@/lib/workspace";
+import { getSummary, getTransactions, getAccounts, getPendingInvites, partnerPeriodFlow, CAPITAL_TXN_TYPES } from "@/lib/workspace";
 import { getPnl, getOrderSummary, getMonthlyStock, getDueBills } from "@/lib/sales";
 import { DailyEntryDialog, DueBillsCard, StockEntryForm } from "@/components/forms/daily";
 import { chartRange, pctChange, previousRange, ymBounds, currentYm } from "@/lib/range";
@@ -37,17 +37,22 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   const isDaily = business.accounting_mode === "daily";
   const curYm = currentYm();
   const curYmRange = ymBounds(curYm);
-  const [prevS, prevPl, campaigns, monthlyStock, dueBills, capitalRows] = await Promise.all([
+  const dayBefore = (iso: string) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+  const [prevS, prevPl, campaigns, monthlyStock, dueBills, capitalRows, openingAccounts] = await Promise.all([
     prevR ? getSummary(id, prevR.from, prevR.to) : Promise.resolve(null),
     prevR ? getPnl(id, prevR.from, prevR.to) : Promise.resolve(null),
     getCampaignPerformance(id, range.from, range.to, os),
     isDaily ? getMonthlyStock(id, 1) : Promise.resolve([]),
     isDaily && p.writable ? getDueBills(id) : Promise.resolve([]),
     isDaily ? getTransactions(id, { key: "month_ym", ...curYmRange }, { types: CAPITAL_TXN_TYPES }) : Promise.resolve([]),
+    // the cash balance at the start of the selected period — so we can show how much moved *within* the period, not the all-time running total.
+    isDaily ? getAccounts(id, dayBefore(range.from)) : Promise.resolve([]),
   ]);
   const thisMonth = curYm + "-01";
   const curStock = monthlyStock.find((m) => m.period_month === thisMonth);
   const monthCapital = partnerPeriodFlow(capitalRows);
+  const openingCash = openingAccounts.reduce((a, acc) => a + acc.balance, 0);
+  const periodCashChange = s.cash_balance - openingCash;
   const vs = (cur: number, prev: number | undefined, invert = false) => prev === undefined ? undefined : { pct: pctChange(cur, prev), label: t.vsPrevious, invert, lang };
   const weak = campaigns.filter((c) => c.spend >= 300 && (c.roas ?? 0) < 1 && c.campaign.trim());
   const daily = (chart ?? s).daily;
@@ -76,7 +81,9 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
         { label: t.kpiGross, value: fmtMoney(pl.gross_profit, lang, { compact: true }), tone: pl.gross_profit < 0 ? "bad" : undefined },
         { label: t.orderStatuses.delivered, value: fmtNum(os.delivered_count, lang), note: `${t.unitsSold}: ${fmtNum(os.units_sold, lang)}` },
         { label: t.kpiRoas, value: pl.roas === null ? "—" : `${fmtNum(pl.roas, lang, 1)}×`, tone: pl.roas !== null && pl.roas < 1 ? "bad" : undefined },
-        { label: t.kpiCash, value: fmtMoney(s.cash_balance, lang, { compact: true }), tone: s.cash_balance < 0 ? "bad" : undefined },
+        isDaily
+          ? { label: t.netCashFlow, value: fmtMoney(periodCashChange, lang, { compact: true, sign: true }), tone: periodCashChange < 0 ? "bad" : undefined, note: `${t.kpiCash}: ${fmtMoney(s.cash_balance, lang, { compact: true })}` }
+          : { label: t.kpiCash, value: fmtMoney(s.cash_balance, lang, { compact: true }), tone: s.cash_balance < 0 ? "bad" : undefined },
       ]}
       trend={orderDaily.map((d) => d.revenue)} trendLabel={t.revenueTrend} />
   );

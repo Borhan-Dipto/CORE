@@ -224,6 +224,7 @@ const en = {
   monthlyHistoryNote: "Figures are grouped by month for viewing only — partner capital keeps running continuously and is never reset.",
   backToThisMonth: "Back to this month", capitalSinceInception: "Total capital (since inception, never resets)",
   thisMonthActivity: "This month's investment, withdrawal and profit — starts fresh at zero every month.",
+  netCashFlow: "Net cash flow (this period)",
 };
 
 const bn: typeof en = {
@@ -436,6 +437,7 @@ const bn: typeof en = {
   monthlyHistoryNote: "এই হিসাব শুধু দেখার জন্য মাস অনুযায়ী ভাগ করা — পার্টনারের ক্যাপিটাল সবসময় চলমান থাকে, কখনো জিরো হয় না।",
   backToThisMonth: "এই মাসে ফিরুন", capitalSinceInception: "সর্বমোট ক্যাপিটাল (শুরু থেকে, কখনো জিরো হয় না)",
   thisMonthActivity: "এই মাসের ইনভেস্টমেন্ট, উত্তোলন আর লাভ — প্রতি মাসে একদম শূন্য থেকে শুরু হয়।",
+  netCashFlow: "নেট ক্যাশ ফ্লো (এই সময়ে)",
 };
 
 export const dict = { en, bn };
