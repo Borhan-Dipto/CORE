@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowRight, Building2, Megaphone, Receipt, Wallet } from "lucide-react";
 import { Page, EmptyState } from "@/components/shell/Page";
 import { Kpi } from "@/components/data/Kpi";
@@ -19,6 +20,10 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const range = resolveRange(sp);
   const [{ supabase, isOwner, name }, { lang, t }, businesses] = await Promise.all([getContext(), getT(), getBusinesses()]);
+  // A partner tied to just one business (the normal case) lands straight inside it instead of an "all businesses" screen they'd have to click through every time.
+  // An owner running several businesses still sees this overview — the redirect only fires when there's exactly one active business to go to.
+  const activeBusinesses = businesses.filter((b) => b.status === "active");
+  if (activeBusinesses.length === 1) redirect(`/b/${activeBusinesses[0].id}`);
   const { data } = await supabase.rpc("global_summary", { p_from: range.from, p_to: range.to });
   const rows = ((data ?? []) as Row[]).map((r) => ({ ...r, expenses: +r.expenses, ad_spend: +r.ad_spend, investments: +r.investments, cash_balance: +r.cash_balance, partners: +r.partners, revenue: +r.revenue, net_profit: +r.net_profit }));
   const active = rows.filter((r) => r.status === "active");

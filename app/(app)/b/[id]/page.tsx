@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { loadBizPage } from "@/lib/bizpage";
+import { getBusiness } from "@/lib/session";
 import { getSummary, getTransactions, getAccounts, getPendingInvites, partnerPeriodFlow, CAPITAL_TXN_TYPES } from "@/lib/workspace";
 import { getPnl, getOrderSummary, getMonthlyStock, getDueBills } from "@/lib/sales";
 import { DailyEntryDialog, DueBillsCard, StockEntryForm } from "@/components/forms/daily";
@@ -22,7 +23,11 @@ import { cn } from "@/lib/utils";
 
 export default async function Dashboard({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { id } = await params;
-  const p = await loadBizPage(id, await searchParams);
+  const sp = await searchParams;
+  // daily-mode businesses default to showing the current month instead of a rolling 30 days, so the owner isn't reselecting "এই মাস" on every visit; order-mode businesses keep the exact previous default.
+  const business0 = await getBusiness(id);
+  const effectiveSp = sp.range ? sp : business0.accounting_mode === "daily" ? { ...sp, range: "month" } : sp;
+  const p = await loadBizPage(id, effectiveSp);
   const { t, lang, range, business, members } = p;
   const cr = chartRange(range);
   const [s, chart, recent, invites, pl, os] = await Promise.all([
